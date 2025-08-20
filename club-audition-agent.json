@@ -1,0 +1,121 @@
+{
+    "agent": {
+        "name": "Club Audition Registration Bot",
+        "description": "A Lindy AI Agent that automates club audition registrations, duplicate checks, and portfolio evaluations.",
+        "model": "gpt-4o-mini",
+        "triggers": [
+            {
+                "id": "telegram_message_received",
+                "type": "telegram.message_received",
+                "filter": {
+                    "text_equals": "Hy"
+                },
+                "actions": [
+                    {
+                        "id": "send_welcome_message",
+                        "type": "telegram.send_message",
+                        "params": {
+                            "text": "Welcome to Club Auditions! Please fill this form to register.\n[\ud83d\udd17 Register Here](https://docs.google.com/forms/d/e/1FAIpQLSfNN0RhwcHG0rPAklWWDQ7K69jDV29BfBlx3sGbx-xRmmO18g/viewform?usp=header)"
+                        }
+                    }
+                ]
+            },
+            {
+                "id": "google_sheet_new_row",
+                "type": "google_sheets.new_row_added",
+                "params": {
+                    "spreadsheet_id": "1WGC7VT0fn68amVBWk3GLJl9r9Y_EcBa1zAcWAoWKaJ8",
+                    "sheet_name": "Form responses 1"
+                },
+                "actions": [
+                    {
+                        "id": "find_row",
+                        "type": "google_sheets.find_row",
+                        "params": {
+                            "lookup_column": "Registration No"
+                        }
+                    },
+                    {
+                        "id": "check_duplicate",
+                        "type": "logic.condition",
+                        "params": {
+                            "condition": "is_duplicate"
+                        },
+                        "paths": {
+                            "duplicate": [
+                                {
+                                    "id": "update_row_duplicate",
+                                    "type": "google_sheets.update_row",
+                                    "params": {
+                                        "update_column": "Flag",
+                                        "value": "Duplicate"
+                                    }
+                                }
+                            ],
+                            "no_duplicate": [
+                                {
+                                    "id": "read_portfolio_file",
+                                    "type": "google_drive.read_file",
+                                    "params": {
+                                        "file_column": "Portfolio Link"
+                                    }
+                                },
+                                {
+                                    "id": "ai_portfolio_evaluation",
+                                    "type": "agent.step",
+                                    "params": {
+                                        "instructions": "Your task is to evaluate each candidate's portfolio. If the portfolio shows strong skills, creativity, relevant experience, or achievements, classify them as a 'Best' candidate. Otherwise, mark them as 'Evaluated'."
+                                    },
+                                    "example_evaluation": {
+                                        "good_portfolio": [
+                                            "Shows technical skills in AI, programming, and website development",
+                                            "Has copywriting or video editing experience",
+                                            "Demonstrates enthusiasm and creativity",
+                                            "Clear PR/communication project work"
+                                        ],
+                                        "weak_portfolio": [
+                                            "Missing relevant work samples",
+                                            "No PR-specific experience",
+                                            "Limited creativity or unfinished projects"
+                                        ]
+                                    }
+                                },
+                                {
+                                    "id": "update_row_tags",
+                                    "type": "google_sheets.update_row",
+                                    "params": {
+                                        "update_column": "Tags",
+                                        "value": "{{evaluation_result}}"
+                                    }
+                                },
+                                {
+                                    "id": "update_row_flag",
+                                    "type": "google_sheets.update_row",
+                                    "params": {
+                                        "update_column": "Flag",
+                                        "value": "Evaluated"
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        ],
+        "spreadsheet_columns": [
+            "Timestamp",
+            "Name",
+            "Year",
+            "Branch",
+            "Specialization",
+            "Section",
+            "Registration No",
+            "E Mail",
+            "Phone",
+            "Team",
+            "Portfolio Link",
+            "Flag",
+            "Tags"
+        ]
+    }
+}
